@@ -1,0 +1,504 @@
+
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101b2d">
+<title>Familja Berisha</title>
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--ink:#172338;--muted:#788398;--blue:#315ee8;--green:#16845b;--red:#d94b55;--orange:#b87918;--line:#e8edf4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink)}
+header{background:#101b2d;color:white;padding:25px 20px 30px;border-radius:0 0 25px 25px}
+header small{color:#b9c5d8;letter-spacing:1.5px}
+header h1{margin:9px 0;font-size:26px}
+header p{margin:0;color:#c4cede;font-size:13px}
+main{max-width:680px;margin:auto;padding:16px}
+.panel,.member,.expense,.goal{background:white;border-radius:17px;padding:16px;margin-bottom:13px;box-shadow:0 4px 18px #17233808}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:white;border-radius:15px;padding:13px}
+.stat small{color:var(--muted);font-size:12px}
+.stat strong{display:block;font-size:20px;margin-top:7px}
+h2{font-size:18px;margin:20px 0 12px}
+h3{font-size:16px;margin:0}
+.muted{color:var(--muted);font-size:12px}
+.member{display:flex;align-items:center;gap:11px;cursor:pointer}
+.avatar{width:45px;height:45px;border-radius:14px;background:#edf1ff;color:var(--blue);display:grid;place-items:center;font-weight:800;flex-shrink:0}
+.member-info{flex:1;min-width:0}
+.member-info strong{display:block;margin-bottom:5px}
+.member-info small{display:block;color:var(--muted);margin-top:3px}
+.arrow{font-size:22px;color:#9aa5b6}
+button{border:0;border-radius:11px;padding:11px 14px;background:var(--blue);color:white;font-weight:650;cursor:pointer}
+button.secondary{background:#edf1f7;color:#34435a}
+button.success{background:#e5f6ee;color:var(--green)}
+button.danger{background:#fff0f0;color:var(--red)}
+button.small{padding:7px 9px;font-size:12px}
+input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:white;color:var(--ink)}
+textarea{min-height:90px;resize:vertical}
+label{display:block;font-size:12px;color:var(--muted);margin:12px 0 6px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.expense{padding:13px;display:flex;align-items:flex-start;gap:9px}
+.expense .desc{flex:1;min-width:0}
+.expense .desc strong{font-size:14px}
+.expense .desc small{display:block;color:var(--muted);margin-top:5px}
+.expense-actions{display:flex;gap:5px;flex-wrap:wrap}
+.hidden{display:none!important}
+.back{margin:5px 0 15px}
+.green{color:var(--green)}.red{color:var(--red)}.orange{color:var(--orange)}
+.monthbox{background:white;border-radius:16px;padding:15px;margin:12px 0}
+.progress{height:9px;background:#edf0f5;border-radius:20px;overflow:hidden;margin:12px 0}
+.progress div{height:100%;background:var(--green)}
+.badge{font-size:11px;padding:5px 8px;border-radius:20px;display:inline-block;font-weight:700}
+.paid{background:#e5f6ee;color:var(--green)}
+.pending{background:#fff4dc;color:var(--orange)}
+.unpaid{background:#fff0f0;color:var(--red)}
+hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+footer{text-align:center;padding:25px;color:var(--muted);font-size:11px}
+</style>
+</head>
+<body>
+<header>
+<small>MENAXHIMI FINANCIAR</small>
+<h1>Familja Berisha</h1>
+<p>Të ardhurat · Shpenzimet · Rrogat · Kursimet</p>
+</header>
+
+<main>
+<section id="home">
+<div class="monthbox">
+ <div class="row">
+  <div><small class="muted">PERIUDHA FINANCIARE</small><h3 id="monthTitle">Muaji</h3></div>
+  <button class="secondary small" onclick="goCurrentMonth()">Muaji aktual</button>
+ </div>
+ <label>Zgjedh muajin</label>
+ <select id="monthSelect" onchange="changeMonth(this.value)"></select>
+ <div class="row" style="margin-top:10px">
+  <button class="secondary small" onclick="shiftMonth(-1)">← Muaji paraprak</button>
+  <button class="secondary small" onclick="shiftMonth(1)">Muaji vijues →</button>
+ </div>
+</div>
+
+<h2>Përmbledhja e muajit</h2>
+<div class="stats">
+ <div class="stat"><small>Rrogat e planifikuara</small><strong id="income">0 €</strong></div>
+ <div class="stat"><small>Rrogat e pranuara</small><strong id="received">0 €</strong></div>
+ <div class="stat"><small>Obligimet e paguara</small><strong id="paidTotal">0 €</strong></div>
+ <div class="stat"><small>Bilanci real</small><strong class="green" id="balance">0 €</strong></div>
+</div>
+<div class="stats" style="margin-top:10px">
+ <div class="stat"><small>Obligimet në pritje</small><strong id="pendingTotal">0 €</strong></div>
+ <div class="stat"><small>Obligimet e papaguara</small><strong id="unpaidTotal">0 €</strong></div>
+</div>
+
+<h2>Anëtarët e familjes</h2>
+<div id="members"></div>
+
+<h2>Objektivi i kursimit</h2>
+<div class="goal">
+ <div class="row"><h3 id="goalName">Mobiliet e shtëpisë</h3><strong id="goalPercent">0%</strong></div>
+ <p class="muted">Kursimet për blerjet e shtëpisë</p>
+ <div class="progress"><div id="goalBar" style="width:0%"></div></div>
+ <div class="row"><span class="muted" id="goalSaved">0 €</span><strong id="goalTarget">1,000 €</strong></div>
+ <label>Emri i objektivit</label><input id="goalNameInput">
+ <label>Shuma e synuar (€)</label><input id="goalTargetInput" type="number" min="0">
+ <label>Kursimet totale (€)</label><input id="goalSavedInput" type="number" min="0">
+ <button style="margin-top:12px" onclick="saveGoal()">Ruaj objektivin</button>
+</div>
+
+<h2>Shënimet e muajit</h2>
+<div class="panel">
+ <p class="muted">Regjistro shpenzime të papritura, pagesa të tjera ose obligime që nuk ke mundur t'i kryesh.</p>
+ <textarea id="monthlyComment" placeholder="P.sh. Këtë muaj pagova një shpenzim tjetër të papritur dhe nuk munda ta paguaj internetin..."></textarea>
+ <button style="margin-top:10px" onclick="saveMonthlyComment()">Ruaj komentin</button>
+ <div id="commentSaved" class="muted" style="margin-top:8px"></div>
+</div>
+
+<h2>Historia e muajit</h2>
+<div class="panel">
+ <div class="row"><span class="muted">Muaji i zgjedhur</span><strong id="archiveMonth"></strong></div>
+ <p class="notice muted">Të dhënat e çdo muaji ruhen veçmas. Mund të kthehesh te muajt e kaluar për t'i kontrolluar.</p>
+ <button class="secondary" style="width:100%" onclick="exportData()">Eksporto kopjen rezervë</button>
+ <label>Rikthe kopjen rezervë</label>
+ <input type="file" accept="application/json,.json" onchange="importData(event)">
+</div>
+</section>
+
+<section id="detail" class="hidden">
+<button class="secondary back" onclick="goHome()">← Kthehu te familja</button>
+<div class="panel">
+ <div class="row">
+  <div><h2 id="personName" style="margin:0"></h2><p class="muted" id="personMonth"></p></div>
+  <div class="avatar" id="avatar"></div>
+ </div>
+ <label>Rroga mujore (€)</label><input id="salary" type="number" min="0" step="0.01">
+ <label>Data kur pritet rroga</label><input id="payDay" type="date">
+ <div class="panel" style="margin-top:15px;background:#f7f9fc">
+  <div class="row"><strong>Statusi i rrogës</strong><span id="payStatus" class="badge pending">NË PRITJE</span></div>
+  <p class="muted" id="payDateText">Rroga ende nuk është regjistruar.</p>
+  <button id="payButton" class="success" style="width:100%;margin-top:8px" onclick="togglePay()">E mora rrogën</button>
+ </div>
+ <div class="stats">
+  <div class="stat"><small>Shpenzimet totale</small><strong id="personExpenses">0 €</strong></div>
+  <div class="stat"><small>Bilanci pas pagesave</small><strong id="personBalance">0 €</strong></div>
+ </div>
+</div>
+
+<div class="row"><h2>Obligimet dhe shpenzimet</h2><button onclick="addExpense()">+ Shto</button></div>
+<div id="expenseList"></div>
+
+<div class="panel">
+ <h3 id="formTitle">Shto shpenzim</h3>
+ <label>Emri i obligimit / shpenzimit</label>
+ <input id="expenseName" placeholder="p.sh. Rryma">
+ <label>Shuma (€)</label><input id="expenseAmount" type="number" min="0" step="0.01">
+ <label>Statusi i pagesës</label>
+ <select id="expenseStatus">
+  <option value="pending">Në pritje</option>
+  <option value="paid">Përfunduar</option>
+  <option value="unpaid">Nuk u pagua</option>
+ </select>
+ <label>Komenti / Arsyeja e papagesës</label>
+ <textarea id="expenseNote" placeholder="P.sh. Nuk u pagua sepse këtë muaj pata shpenzim tjetër..."></textarea>
+ <button id="saveExpenseBtn" style="width:100%;margin-top:12px" onclick="saveExpense()">Ruaj shpenzimin</button>
+ <button class="secondary" style="width:100%;margin-top:8px" onclick="cancelExpense()">Anulo</button>
+</div>
+
+<div class="panel">
+ <h3>Shënimet për këtë anëtar</h3>
+ <textarea id="personComment" placeholder="Shkruaj një koment për këtë muaj..."></textarea>
+ <button style="margin-top:10px" onclick="savePersonComment()">Ruaj shënimin</button>
+</div>
+</section>
+</main>
+<footer>Familja Berisha · Arkivi financiar familjar</footer>
+
+<script>
+const memberDefaults=[
+ {id:"leonora",name:"Leonora",salary:400,expenses:[
+  ["Shpenzimet e shtëpisë",0],["Rryma",0],["Interneti",0],["Uji",0],["Shpenzimet personale",0]]},
+ {id:"meti",name:"Meti",salary:700,expenses:[
+  ["Kredia",200],["Karburanti",150],["Kursimi për shtëpi",200]]},
+ {id:"vlora",name:"Vlora",salary:400,expenses:[["Shpenzimet personale",400]]},
+ {id:"safet",name:"Safet",salary:700,expenses:[
+  ["Kredia",300],["Cigaret",200],["Buka",70]]},
+ {id:"drilon",name:"Drilon",salary:0,expenses:[]}
+];
+
+function freshMonth(){
+ return {
+  members:memberDefaults.map(p=>({
+   id:p.id,name:p.name,salary:p.salary,payDay:"",
+   received:false,receivedDate:"",
+   expenses:p.expenses.map(e=>({name:e[0],amount:e[1],status:"pending",note:""})),
+   comment:""
+  })),
+  goal:{name:"Mobiliet e shtëpisë",target:1000,saved:0},
+  comment:""
+ };
+}
+function currentMonthKey(){
+ const d=new Date();
+ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+}
+function labelMonth(k){
+ const [y,m]=k.split("-").map(Number);
+ return new Date(y,m-1,1).toLocaleDateString("sq-AL",{month:"long",year:"numeric"});
+}
+let store={};
+try{store=JSON.parse(localStorage.getItem("berishaMonthly"))||{};}catch(e){store={};}
+let currentKey=currentMonthKey(),current=null,editing=-1;
+
+function normalize(obj){
+ const base=freshMonth();
+ if(!obj||!Array.isArray(obj.members))return base;
+ base.members.forEach(p=>{
+  const old=obj.members.find(x=>x.id===p.id);
+  if(old){
+   p.salary=Number(old.salary)||0;
+   p.payDay=old.payDay||"";
+   p.received=!!old.received;
+   p.receivedDate=old.receivedDate||"";
+   p.expenses=Array.isArray(old.expenses)?old.expenses.map(e=>({
+    name:e.name||"Shpenzim",amount:Number(e.amount)||0,
+    status:e.status||(e.paid?"paid":"pending"),note:e.note||""
+   })):[];
+   p.comment=old.comment||"";
+  }
+ });
+ if(obj.goal)base.goal={...base.goal,...obj.goal};
+ base.comment=obj.comment||"";
+ return base;
+}
+Object.keys(store).forEach(k=>store[k]=normalize(store[k]));
+if(!store[currentKey]){
+ try{
+  const old=JSON.parse(localStorage.getItem("berishaBudget"));
+  store[currentKey]=normalize(old);
+ }catch(e){store[currentKey]=freshMonth();}
+}
+function ensureYear(year){
+ for(let m=1;m<=12;m++){
+  const key=year+"-"+String(m).padStart(2,"0");
+  if(!store[key]){
+   const fresh=freshMonth();
+   const prev=Object.keys(store).sort().filter(k=>k<key).pop();
+   if(prev){
+    store[key].members.forEach(p=>{
+     const old=store[prev].members.find(x=>x.id===p.id);
+     if(old){p.salary=old.salary;p.payDay=old.payDay;}
+    });
+    store[key].goal={...store[prev].goal};
+   }
+   store[key]=fresh;
+   if(prev){
+    store[key].members.forEach(p=>{
+     const old=store[prev].members.find(x=>x.id===p.id);
+     if(old){p.salary=old.salary;p.payDay=old.payDay;}
+    });
+    store[key].goal={...store[prev].goal};
+   }
+  }
+ }
+}
+for(let y=2026;y<=2035;y++)ensureYear(y);
+if(!store[currentKey])store[currentKey]=freshMonth();
+
+function month(){return store[currentKey];}
+function persist(){
+ localStorage.setItem("berishaMonthly",JSON.stringify(store));
+ render();
+}
+function euro(n){
+ return Number(n||0).toLocaleString("sq-AL",{maximumFractionDigits:2})+" €";
+}
+function sum(p){return p.expenses.reduce((s,e)=>s+Number(e.amount||0),0);}
+function statusSum(status){
+ return month().members.reduce((s,p)=>s+p.expenses.filter(e=>e.status===status).reduce((a,e)=>a+Number(e.amount||0),0),0);
+}
+function escapeHTML(s){
+ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function render(){
+ const m=month();
+ document.getElementById("monthTitle").textContent=labelMonth(currentKey);
+ document.getElementById("archiveMonth").textContent=labelMonth(currentKey);
+ const select=document.getElementById("monthSelect");
+ const keys=Object.keys(store).sort();
+ select.innerHTML=keys.map(k=>`<option value="${k}" ${k===currentKey?"selected":""}>${labelMonth(k)}</option>`).join("");
+
+ const income=m.members.reduce((s,p)=>s+p.salary,0);
+ const received=m.members.filter(p=>p.received).reduce((s,p)=>s+p.salary,0);
+ const paid=statusSum("paid");
+ document.getElementById("income").textContent=euro(income);
+ document.getElementById("received").textContent=euro(received);
+ document.getElementById("paidTotal").textContent=euro(paid);
+ document.getElementById("balance").textContent=euro(received-paid);
+ document.getElementById("pendingTotal").textContent=euro(statusSum("pending"));
+ document.getElementById("unpaidTotal").textContent=euro(statusSum("unpaid"));
+
+ document.getElementById("members").innerHTML=m.members.map(p=>`
+ <div class="member" onclick="openPerson('${p.id}')">
+  <div class="avatar">${p.name[0]}</div>
+  <div class="member-info">
+   <strong>${escapeHTML(p.name)}</strong>
+   <small>Rroga: ${euro(p.salary)} · Shpenzime: ${euro(sum(p))}</small>
+   <small>${p.received?"✓ Rroga u mor":"○ Rroga në pritje"}${p.payDay?" · Data: "+p.payDay:""}</small>
+  </div>
+  <div style="text-align:right"><strong class="${p.salary-sum(p)<0?'red':'green'}">${euro(p.salary-sum(p))}</strong><div class="muted">Bilanci</div></div>
+  <span class="arrow">›</span>
+ </div>`).join("");
+
+ const g=m.goal,percent=g.target>0?Math.min(100,g.saved/g.target*100):0;
+ document.getElementById("goalName").textContent=g.name;
+ document.getElementById("goalPercent").textContent=percent.toFixed(0)+"%";
+ document.getElementById("goalBar").style.width=percent+"%";
+ document.getElementById("goalSaved").textContent=euro(g.saved)+" të kursyera";
+ document.getElementById("goalTarget").textContent=euro(g.target);
+ document.getElementById("goalNameInput").value=g.name;
+ document.getElementById("goalTargetInput").value=g.target;
+ document.getElementById("goalSavedInput").value=g.saved;
+ document.getElementById("monthlyComment").value=m.comment;
+ document.getElementById("commentSaved").textContent=m.comment?"Komenti është ruajtur për këtë muaj.":"";
+ if(current)renderDetail();
+}
+function changeMonth(k){
+ currentKey=k;current=null;
+ document.getElementById("detail").classList.add("hidden");
+ document.getElementById("home").classList.remove("hidden");
+ render();window.scrollTo(0,0);
+}
+function shiftMonth(delta){
+ const [y,m]=currentKey.split("-").map(Number);
+ const d=new Date(y,m-1+delta,1);
+ const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+ if(!store[key]){
+  const fresh=freshMonth();
+  const prev=Object.keys(store).sort().filter(k=>k<key).pop();
+  if(prev){
+   fresh.members.forEach(p=>{
+    const old=store[prev].members.find(x=>x.id===p.id);
+    if(old){p.salary=old.salary;p.payDay=old.payDay;}
+   });
+   fresh.goal={...store[prev].goal};
+  }
+  store[key]=fresh;
+ }
+ persist();changeMonth(key);
+}
+function goCurrentMonth(){changeMonth(currentMonthKey());}
+function openPerson(id){
+ current=month().members.find(p=>p.id===id);
+ if(!current)return;
+ document.getElementById("home").classList.add("hidden");
+ document.getElementById("detail").classList.remove("hidden");
+ renderDetail();window.scrollTo(0,0);
+}
+function goHome(){
+ current=null;editing=-1;
+ document.getElementById("detail").classList.add("hidden");
+ document.getElementById("home").classList.remove("hidden");
+ render();window.scrollTo(0,0);
+}
+function renderDetail(){
+ if(!current)return;
+ document.getElementById("personName").textContent=current.name;
+ document.getElementById("personMonth").textContent=labelMonth(currentKey);
+ document.getElementById("avatar").textContent=current.name[0];
+ document.getElementById("salary").value=current.salary;
+ document.getElementById("payDay").value=current.payDay;
+ document.getElementById("personExpenses").textContent=euro(sum(current));
+ const b=current.salary-sum(current);
+ const be=document.getElementById("personBalance");
+ be.textContent=euro(b);be.className=b<0?"red":"green";
+ const ps=document.getElementById("payStatus");
+ ps.textContent=current.received?"E MARRË":"NË PRITJE";
+ ps.className="badge "+(current.received?"paid":"pending");
+ document.getElementById("payDateText").textContent=current.received?
+ "Rroga u regjistrua më "+current.receivedDate:
+ (current.payDay?"Data e pritshme: "+current.payDay:"Data e rrogës nuk është vendosur.");
+ const btn=document.getElementById("payButton");
+ btn.textContent=current.received?"Shëno si të pamarrë":"E mora rrogën";
+ btn.className=current.received?"secondary":"success";
+ document.getElementById("personComment").value=current.comment||"";
+ document.getElementById("expenseList").innerHTML=current.expenses.length?
+ current.expenses.map((e,i)=>{
+  const cls=e.status==="paid"?"paid":e.status==="unpaid"?"unpaid":"pending";
+  const label=e.status==="paid"?"Përfunduar":e.status==="unpaid"?"Nuk u pagua":"Në pritje";
+  return `<div class="expense">
+   <div class="desc">
+    <strong>${escapeHTML(e.name)}</strong>
+    <small>${euro(e.amount)} · <span class="badge ${cls}">${label}</span></small>
+    ${e.note?`<small>Shënim: ${escapeHTML(e.note)}</small>`:""}
+   </div>
+   <div class="expense-actions">
+    <button class="small secondary" onclick="editExpense(${i})">Ndrysho</button>
+    <button class="small danger" onclick="deleteExpense(${i})">×</button>
+   </div>
+  </div>`;
+ }).join(""):'<div class="panel muted">Nuk ka obligime të regjistruara.</div>';
+}
+document.getElementById("salary").addEventListener("change",e=>{
+ current.salary=Math.max(0,Number(e.target.value)||0);persist();
+});
+document.getElementById("payDay").addEventListener("change",e=>{
+ current.payDay=e.target.value;persist();
+});
+function togglePay(){
+ if(!current)return;
+ if(!current.received){
+  current.received=true;
+  current.receivedDate=new Date().toLocaleDateString("sq-AL");
+ }else{
+  if(!confirm("A dëshiron ta shënosh rrogën si të pamarrë?"))return;
+  current.received=false;current.receivedDate="";
+ }
+ persist();
+}
+function addExpense(){
+ editing=-1;
+ document.getElementById("formTitle").textContent="Shto shpenzim";
+ document.getElementById("expenseName").value="";
+ document.getElementById("expenseAmount").value="";
+ document.getElementById("expenseStatus").value="pending";
+ document.getElementById("expenseNote").value="";
+ document.getElementById("saveExpenseBtn").textContent="Ruaj shpenzimin";
+}
+function editExpense(i){
+ editing=i;const e=current.expenses[i];
+ document.getElementById("formTitle").textContent="Ndrysho shpenzimin";
+ document.getElementById("expenseName").value=e.name;
+ document.getElementById("expenseAmount").value=e.amount;
+ document.getElementById("expenseStatus").value=e.status;
+ document.getElementById("expenseNote").value=e.note||"";
+ document.getElementById("saveExpenseBtn").textContent="Përditëso shpenzimin";
+ document.getElementById("formTitle").scrollIntoView({behavior:"smooth"});
+}
+function saveExpense(){
+ const name=document.getElementById("expenseName").value.trim();
+ const amount=Number(document.getElementById("expenseAmount").value);
+ if(!name||!Number.isFinite(amount)||amount<0){alert("Plotëso emrin dhe shumën e saktë.");return;}
+ const item={name,amount,status:document.getElementById("expenseStatus").value,note:document.getElementById("expenseNote").value.trim()};
+ if(editing<0)current.expenses.push(item);else current.expenses[editing]=item;
+ cancelExpense();persist();
+}
+function cancelExpense(){
+ editing=-1;
+ document.getElementById("expenseName").value="";
+ document.getElementById("expenseAmount").value="";
+ document.getElementById("expenseNote").value="";
+ document.getElementById("expenseStatus").value="pending";
+ document.getElementById("formTitle").textContent="Shto shpenzim";
+ document.getElementById("saveExpenseBtn").textContent="Ruaj shpenzimin";
+}
+function deleteExpense(i){
+ if(confirm("A dëshiron ta fshish këtë shpenzim?")){
+  current.expenses.splice(i,1);persist();
+ }
+}
+function saveGoal(){
+ const g=month().goal;
+ g.name=document.getElementById("goalNameInput").value.trim()||"Objektivi i kursimit";
+ g.target=Math.max(0,Number(document.getElementById("goalTargetInput").value)||0);
+ g.saved=Math.max(0,Number(document.getElementById("goalSavedInput").value)||0);
+ persist();alert("Objektivi u ruajt.");
+}
+function saveMonthlyComment(){
+ month().comment=document.getElementById("monthlyComment").value.trim();
+ persist();alert("Komenti i muajit u ruajt.");
+}
+function savePersonComment(){
+ current.comment=document.getElementById("personComment").value.trim();
+ persist();alert("Shënimi u ruajt.");
+}
+function exportData(){
+ const blob=new Blob([JSON.stringify(store,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;a.download="Familja-Berisha-Kopje-Rezerve.json";
+ a.click();URL.revokeObjectURL(url);
+}
+function importData(event){
+ const file=event.target.files[0];if(!file)return;
+ const reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   const imported=JSON.parse(reader.result);
+   if(!imported||typeof imported!=="object"||Array.isArray(imported))throw Error();
+   if(!confirm("Të dhënat ekzistuese do të zëvendësohen me kopjen rezervë. Vazhdo?"))return;
+   store={};
+   Object.keys(imported).forEach(k=>{
+    if(/^\d{4}-(0[1-9]|1[0-2])$/.test(k))store[k]=normalize(imported[k]);
+   });
+   if(!Object.keys(store).length)throw Error();
+   localStorage.setItem("berishaMonthly",JSON.stringify(store));
+   if(!store[currentKey])currentKey=Object.keys(store).sort()[0];
+   current=null;render();alert("Kopja rezervë u rikthye.");
+  }catch(e){alert("Skedari nuk është kopje rezervë e vlefshme.");}
+ };
+ reader.readAsText(file);
+}
+render();
+</script>
+</body>
+</html>
